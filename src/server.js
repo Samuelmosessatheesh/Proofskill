@@ -4,6 +4,7 @@ const helmet = require("helmet");
 const morgan = require("morgan");
 const userRoutes = require("./routes/userRoutes");
 const logger = require("./middleware/logger");
+const skillRoutes = require("./routes/skillRoutes");
 const errorHandler = require("./middleware/errorHandler");
 require("dotenv").config();
 
@@ -26,6 +27,7 @@ app.use(logger);
 app.use("/", routes);
 app.use("/api/auth", authRoutes);
 app.use("/api/users", userRoutes);
+app.use("/api/skills", skillRoutes); 
 app.use(errorHandler);
 const PORT = process.env.PORT || 5000;
 
