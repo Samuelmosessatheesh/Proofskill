@@ -1,7 +1,7 @@
 const prisma = require("../config/prisma");
 
-// ================= CREATE SKILL =================
-exports.createSkill = async (req, res) => {
+// Create Skill
+const createSkill = async (req, res, next) => {
   try {
     const { title, description, level } = req.body;
 
@@ -19,17 +19,12 @@ exports.createSkill = async (req, res) => {
       skill,
     });
   } catch (error) {
-    console.error("CREATE SKILL ERROR:", error);
-
-    res.status(500).json({
-      message: "Failed to create skill",
-      error: error.message,
-    });
+    next(error);
   }
 };
 
-// ================= GET MY SKILLS =================
-exports.getSkills = async (req, res) => {
+// Get All Skills of Logged-in User
+const getAllSkills = async (req, res, next) => {
   try {
     const skills = await prisma.skill.findMany({
       where: {
@@ -42,22 +37,20 @@ exports.getSkills = async (req, res) => {
 
     res.status(200).json(skills);
   } catch (error) {
-    console.error("GET SKILLS ERROR:", error);
-
-    res.status(500).json({
-      message: "Failed to fetch skills",
-      error: error.message,
-    });
+    next(error);
   }
 };
 
-// ================= GET ONE SKILL =================
-exports.getSkillById = async (req, res) => {
+// Get Skill by ID (Ownership Check)
+const getSkillById = async (req, res, next) => {
   try {
     const { id } = req.params;
 
-    const skill = await prisma.skill.findUnique({
-      where: { id },
+    const skill = await prisma.skill.findFirst({
+      where: {
+        id,
+        userId: req.user.id,
+      },
     });
 
     if (!skill) {
@@ -68,22 +61,36 @@ exports.getSkillById = async (req, res) => {
 
     res.status(200).json(skill);
   } catch (error) {
-    console.error("GET SKILL ERROR:", error);
-
-    res.status(500).json({
-      message: "Failed to fetch skill",
-      error: error.message,
-    });
+    next(error);
   }
 };
 
-// ================= UPDATE SKILL =================
-exports.updateSkill = async (req, res) => {
+// Update Skill (Ownership Check)
+const updateSkill = async (req, res, next) => {
   try {
     const { id } = req.params;
     const { title, description, level } = req.body;
 
-    const skill = await prisma.skill.update({
+    console.log("Skill ID:", id);
+    console.log("Body:", req.body);
+    console.log("User:", req.user);
+
+    const existingSkill = await prisma.skill.findFirst({
+      where: {
+        id,
+        userId: req.user.id,
+      },
+    });
+
+    console.log("Existing Skill:", existingSkill);
+
+    if (!existingSkill) {
+      return res.status(404).json({
+        message: "Skill not found",
+      });
+    }
+
+    const updatedSkill = await prisma.skill.update({
       where: { id },
       data: {
         title,
@@ -92,38 +99,59 @@ exports.updateSkill = async (req, res) => {
       },
     });
 
+    console.log("Updated Skill:", updatedSkill);
+
     res.status(200).json({
       message: "Skill updated successfully",
-      skill,
+      skill: updatedSkill,
     });
-  } catch (error) {
-    console.error("UPDATE SKILL ERROR:", error);
 
-    res.status(500).json({
-      message: "Failed to update skill",
-      error: error.message,
+  }  catch (error) {
+    console.error("========== UPDATE ERROR ==========");
+    console.error(error);
+    return res.status(500).json({
+        success: false,
+        message: error.message,
     });
-  }
+}
 };
 
-// ================= DELETE SKILL =================
-exports.deleteSkill = async (req, res) => {
+// Delete Skill (Ownership Check)
+const deleteSkill = async (req, res, next) => {
   try {
     const { id } = req.params;
 
+    const existingSkill = await prisma.skill.findFirst({
+      where: {
+        id,
+        userId: req.user.id,
+      },
+    });
+
+    if (!existingSkill) {
+      return res.status(404).json({
+        message: "Skill not found",
+      });
+    }
+
     await prisma.skill.delete({
-      where: { id },
+      where: {
+        id,
+      },
     });
 
     res.status(200).json({
       message: "Skill deleted successfully",
     });
   } catch (error) {
-    console.error("DELETE SKILL ERROR:", error);
-
-    res.status(500).json({
-      message: "Failed to delete skill",
-      error: error.message,
-    });
+    next(error);
   }
+};
+
+module.exports = {
+  createSkill,
+  getAllSkills,
+  getSkillById,
+  updateSkill,
+  deleteSkill,
 };

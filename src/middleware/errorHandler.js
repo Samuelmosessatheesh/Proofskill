@@ -1,9 +1,10 @@
 const errorHandler = (err, req, res, next) => {
-  console.error(err.stack);
+  console.error("ERROR:");
+  console.error(err);
 
-  res.status(500).json({
+  res.status(err.status || 500).json({
     success: false,
-    message: "Something went wrong!"
+    message: err.message || "Something went wrong!",
   });
 };
 

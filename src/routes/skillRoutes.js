@@ -8,7 +8,7 @@ const authMiddleware = require("../middleware/authMiddleware");
 router.post("/", authMiddleware, skillController.createSkill);
 
 // Get all skills of the logged-in user
-router.get("/", authMiddleware, skillController.getSkills);
+router.get("/", authMiddleware, skillController.getAllSkills);
 
 // Get a specific skill
 router.get("/:id", authMiddleware, skillController.getSkillById);
